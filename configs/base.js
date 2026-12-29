@@ -4,6 +4,15 @@ import stylistic from '@stylistic/eslint-plugin';
 // custom digitalbazaar rules
 import catchSpacing from '../rules/catch-spacing.js';
 
+// Keep literal error messages searchable. Match the entire statement so that
+// comments, concatenation and unrelated code still have a length limit.
+const errorStatement = [
+  /^\s*(?:(?:throw|return)\s+|(?:const|let|var)\s+\w+\s*=\s*)?/.source,
+  /(?:new\s+)?(?:[A-Z]\w*)?Error\(\s*/.source,
+  /(?:'(?:[^'\\]|\\.)*'|"(?:[^"\\]|\\.)*")/.source,
+  /\s*\);?\s*$/.source
+].join('');
+
 export default [
   js.configs.recommended,
   {
@@ -67,7 +76,7 @@ export default [
       '@stylistic/linebreak-style': ['error', 'unix'],
       '@stylistic/max-len': ['error', {
         code: 80,
-        ignorePattern: '\\* SPDX-License-Identifier: ',
+        ignorePattern: '\\* SPDX-License-Identifier: |' + errorStatement,
         ignoreUrls: true
         //ignoreRegExpLiterals: true
       }],

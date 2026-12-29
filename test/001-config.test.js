@@ -10,6 +10,35 @@ describe('@digitalbazaar/eslint-config base', () => {
     overrideConfigFile: join(import.meta.dirname, '../configs/base.js')
   });
 
+  const longMessage = 'The specified resource must include a unique ' +
+    'identifier before it can be stored in the database.';
+
+  it.each([
+    `throw new Error('${longMessage}');`,
+    `  throw new TypeError("Invalid value. ${longMessage}");`,
+    `return new RangeError('It\\'s out of range. ${longMessage}');`,
+    `const error = new ValidationError('${longMessage}');`,
+    ` * SPDX-License-Identifier: ${'LicenseRef-Example OR '.repeat(4)}MIT`
+  ])('allows a searchable error message or license: %s', async line => {
+    const source = line.startsWith(' *') ?
+      `/*\n${line}\n */` : `function check() {\n${line}\n}`;
+    const [{messages}] = await eslint.lintText(source);
+    expect(messages.some(m => m.fatal)).toBe(false);
+    expect(messages.some(m => m.ruleId === '@stylistic/max-len')).toBe(false);
+  });
+
+  it.each([
+    `const label = '${longMessage}';`,
+    `throw new Error(\`${longMessage}\`);`,
+    `throw new Error('${longMessage}' + suffix);`,
+    `throw new Error('short'); const label = '${longMessage}';`,
+    `throw new Other('${longMessage}');`,
+    `// throw new Error('${longMessage}');`
+  ])('still checks the length of %s', async line => {
+    const [{messages}] = await eslint.lintText(line);
+    expect(messages.some(m => m.ruleId === '@stylistic/max-len')).toBe(true);
+  });
+
   it('incorrect import sort all', async () => {
     const results = await eslint.lintText(`
 // incorrect all
